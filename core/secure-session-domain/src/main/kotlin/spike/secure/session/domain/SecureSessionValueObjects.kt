@@ -63,6 +63,10 @@ enum class SessionRole {
     RESPONDER
 }
 
+/**
+ * Normative secure record types (SPEC-005 §43). The ordinal is the 1-byte wire value and is
+ * authenticated through the AEAD AAD; new types MUST only be appended (never reordered).
+ */
 enum class SecureRecordType {
     CONTROL,
     TRANSFER_CONTROL,
@@ -70,5 +74,6 @@ enum class SecureRecordType {
     HEARTBEAT,
     KEY_UPDATE,
     CLOSE,
-    ERROR
+    ERROR,
+    IDENTITY_VERIFICATION
 }

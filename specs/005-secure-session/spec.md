@@ -1504,11 +1504,19 @@ Construct AAD
 
       ▼
 
+Contextual Record Type Validation (expectedRecordType == record.recordType)
+
+      │
+
+      ├──── MISMATCH ──► EMIT SECURE_RECORD_REJECTED / THROW RecordTypeMismatch (NO SEQUENCE ADVANCE)
+
+      ▼
+
 AEAD Decrypt
 
       │
 
-      ├──── INVALID TAG ──► REJECT / FAIL POLICY
+      ├──── INVALID TAG ──► REJECT / FAIL POLICY (NO SEQUENCE ADVANCE)
 
       ▼
 
@@ -1521,7 +1529,7 @@ Advance Receive Sequence
 Deliver Plaintext
 ```
 
-El receive sequence MUST NOT avanzar antes de autenticación AEAD exitosa.
+El receive sequence MUST NOT avanzar ante discrepancias de tipo de registro ni antes de autenticación AEAD exitosa.
 
 ---
 
@@ -1543,6 +1551,8 @@ KEY_UPDATE
 CLOSE
 
 ERROR
+
+IDENTITY_VERIFICATION
 ```
 
 La SPEC no define todavía payloads de transferencia.
@@ -2157,6 +2167,7 @@ SecureSessionError
 │   ├── ReplayDetected
 │   ├── OutOfOrderRecord
 │   ├── SequenceOverflow
+│   ├── RecordTypeMismatch
 │   ├── AeadAuthenticationFailure
 │   └── DecryptionFailure
 │

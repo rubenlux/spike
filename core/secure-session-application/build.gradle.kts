@@ -4,4 +4,5 @@ dependencies {
     implementation(project(":core:secure-session-domain"))
     implementation(project(":core:secure-session-contracts"))
     implementation(project(":crypto:session-crypto-contracts"))
+    implementation(libs.coroutines.core)
 }

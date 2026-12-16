@@ -1,1 +1,3 @@
-// session-crypto-contracts: leaf module, no internal dependencies
+dependencies {
+    api(libs.bouncycastle.bcprov)
+}

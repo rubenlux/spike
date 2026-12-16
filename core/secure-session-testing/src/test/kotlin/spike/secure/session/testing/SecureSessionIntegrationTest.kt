@@ -1458,6 +1458,274 @@ class SecureSessionIntegrationTest {
             "The last recorded lifecycle event must be SESSION_CLOSED"
         )
     }
+
+    // ──────────────────────────────────────────────────────────────────────
+    // exportKeyMaterial — SPEC-006 Step 0 tests
+    // ──────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `exportKeyMaterial - valid export produces identical keys on both endpoints`() = runBlocking {
+        val (coreA, coreB) = SecureSessionTestFixtures.createSessionCorePair()
+        val (sidA, sidB) = TwoNodeHarness(coreA, coreB)
+
+        val label = "OFFLINE_PROTOCOL_TRANSPORT_BINDING_V1"
+        val context = "nodeA:nodeB:link1:attempt1:WIFI_DIRECT:0".encodeToByteArray()
+
+        val keyA = coreA.exportKeyMaterial(sidA, label, context, 32)
+        val keyB = coreB.exportKeyMaterial(sidB, label, context, 32)
+
+        assertEquals(32, keyA.size)
+        assertEquals(32, keyB.size)
+        assertArrayEquals(keyA, keyB, "Both endpoints must derive identical export key material")
+    }
+
+    @Test
+    fun `exportKeyMaterial - fails when session not found`() = runBlocking {
+        val (coreA, _) = SecureSessionTestFixtures.createSessionCorePair()
+        assertThrows<SecureSessionError.SessionStateError.SecureSessionNotFound> {
+            runBlocking {
+                coreA.exportKeyMaterial("non-existent-session-id", "TEST_LABEL", ByteArray(0), 32)
+            }
+        }
+        Unit
+    }
+
+    @Test
+    fun `exportKeyMaterial - fails when session is in handshake state or terminal`() = runBlocking {
+        val (coreA, coreB) = SecureSessionTestFixtures.createSessionCorePair()
+        val snapA = coreA.createSession(SecureSessionTestFixtures.ENCOUNTER_ID, SecureSessionTestFixtures.NODE_B_ID)
+
+        // State NEW
+        assertThrows<SecureSessionError.SessionStateError.SecureSessionNotEstablished> {
+            runBlocking {
+                coreA.exportKeyMaterial(snapA.sessionId, "TEST_LABEL", ByteArray(0), 32)
+            }
+        }
+
+        // Establish session
+        val (sidA, _) = TwoNodeHarness(coreA, coreB)
+
+        // Test during CLOSING state using a listener
+        var rejectedDuringClosing = false
+        coreA.subscribeEvents(object : SecureSessionEventListener {
+            override fun onEvent(event: SecureSessionEvent) {
+                if (event.eventType == SecureSessionEventType.SESSION_CLOSE_STARTED) {
+                    try {
+                        runBlocking { coreA.exportKeyMaterial(sidA, "TEST_LABEL", ByteArray(0), 32) }
+                    } catch (e: SecureSessionError.SessionStateError.SecureSessionNotEstablished) {
+                        rejectedDuringClosing = true
+                    }
+                }
+            }
+        })
+
+        // Trigger close
+        coreA.closeSession(sidA, "normal close")
+        assertTrue(rejectedDuringClosing, "exportKeyMaterial must fail with SecureSessionNotEstablished when session is CLOSING")
+
+        // Once completely CLOSED, session is purged from active sessions map -> throws SecureSessionNotFound
+        assertThrows<SecureSessionError.SessionStateError.SecureSessionNotFound> {
+            runBlocking {
+                coreA.exportKeyMaterial(sidA, "TEST_LABEL", ByteArray(0), 32)
+            }
+        }
+        Unit
+    }
+
+    @Test
+    fun `exportKeyMaterial - enforces separation by label and context`() = runBlocking {
+        val (coreA, coreB) = SecureSessionTestFixtures.createSessionCorePair()
+        val (sidA, _) = TwoNodeHarness(coreA, coreB)
+
+        val context1 = "ctx-1".encodeToByteArray()
+        val context2 = "ctx-2".encodeToByteArray()
+
+        val keyL1 = coreA.exportKeyMaterial(sidA, "LABEL_1", context1, 32)
+        val keyL2 = coreA.exportKeyMaterial(sidA, "LABEL_2", context1, 32)
+        val keyC2 = coreA.exportKeyMaterial(sidA, "LABEL_1", context2, 32)
+        val keyEmptyCtx = coreA.exportKeyMaterial(sidA, "LABEL_1", ByteArray(0), 32)
+
+        assertFalse(keyL1.contentEquals(keyL2), "Different labels must yield different keys")
+        assertFalse(keyL1.contentEquals(keyC2), "Different contexts must yield different keys")
+        assertFalse(keyL1.contentEquals(keyEmptyCtx), "Empty context must yield different key from non-empty")
+    }
+
+    @Test
+    fun `exportKeyMaterial - enforces session isolation across different sessions`() = runBlocking {
+        val (coreA1, coreB1) = SecureSessionTestFixtures.createSessionCorePair()
+        val (sidA1, _) = TwoNodeHarness(coreA1, coreB1)
+
+        val (coreA2, coreB2) = SecureSessionTestFixtures.createSessionCorePair()
+        val (sidA2, _) = TwoNodeHarness(coreA2, coreB2)
+
+        val label = "OFFLINE_PROTOCOL_TRANSPORT_BINDING_V1"
+        val context = "common-context".encodeToByteArray()
+
+        val key1 = coreA1.exportKeyMaterial(sidA1, label, context, 32)
+        val key2 = coreA2.exportKeyMaterial(sidA2, label, context, 32)
+
+        assertFalse(key1.contentEquals(key2), "Distinct sessions must yield different keys for identical label/context")
+    }
+
+    @Test
+    fun `exportKeyMaterial - isolates transport epochs and upgrade attempts`() = runBlocking {
+        val (coreA, coreB) = SecureSessionTestFixtures.createSessionCorePair()
+        val (sidA, _) = TwoNodeHarness(coreA, coreB)
+
+        val label = "OFFLINE_PROTOCOL_TRANSPORT_BINDING_V1"
+        val attempt1Epoch0 = "attempt-1:epoch-0".encodeToByteArray()
+        val attempt1Epoch1 = "attempt-1:epoch-1".encodeToByteArray()
+        val attempt2Epoch0 = "attempt-2:epoch-0".encodeToByteArray()
+
+        val keyA1E0 = coreA.exportKeyMaterial(sidA, label, attempt1Epoch0, 32)
+        val keyA1E1 = coreA.exportKeyMaterial(sidA, label, attempt1Epoch1, 32)
+        val keyA2E0 = coreA.exportKeyMaterial(sidA, label, attempt2Epoch0, 32)
+
+        assertFalse(keyA1E0.contentEquals(keyA1E1), "Different transport epoch must produce different key")
+        assertFalse(keyA1E0.contentEquals(keyA2E0), "Different upgrade attempt must produce different key")
+    }
+
+    @Test
+    fun `exportKeyMaterial - exporter secret remains stable across session rekey`() = runBlocking {
+        val (coreA, coreB) = SecureSessionTestFixtures.createSessionCorePair()
+        val (sidA, _) = TwoNodeHarness(coreA, coreB)
+
+        val label = "OFFLINE_PROTOCOL_TRANSPORT_BINDING_V1"
+        val context = "stable-transport-context".encodeToByteArray()
+
+        val keyBeforeRekey = coreA.exportKeyMaterial(sidA, label, context, 32)
+
+        // Perform rekey
+        coreA.requestRekey(sidA)
+        val snapAfterRekey = coreA.getSessionSnapshot(sidA)
+        assertEquals(1, snapAfterRekey?.keyEpoch, "Key epoch must be incremented after rekey")
+
+        val keyAfterRekey = coreA.exportKeyMaterial(sidA, label, context, 32)
+
+        assertArrayEquals(keyBeforeRekey, keyAfterRekey, "Exporter secret must be stable across rekeys")
+    }
+
+    @Test
+    fun `exportKeyMaterial - validates parameters and length limits`() = runBlocking {
+        val (coreA, coreB) = SecureSessionTestFixtures.createSessionCorePair()
+        val (sidA, _) = TwoNodeHarness(coreA, coreB)
+
+        // Blank label
+        assertThrows<IllegalArgumentException> {
+            runBlocking { coreA.exportKeyMaterial(sidA, "", ByteArray(0), 32) }
+        }
+        assertThrows<IllegalArgumentException> {
+            runBlocking { coreA.exportKeyMaterial(sidA, "   ", ByteArray(0), 32) }
+        }
+
+        // Label length boundary: 255 succeeds, 256 fails
+        val maxLabel = "A".repeat(255)
+        val validKeyMaxLabel = coreA.exportKeyMaterial(sidA, maxLabel, ByteArray(0), 32)
+        assertEquals(32, validKeyMaxLabel.size)
+
+        val exceedingLabel = "A".repeat(256)
+        assertThrows<IllegalArgumentException> {
+            runBlocking { coreA.exportKeyMaterial(sidA, exceedingLabel, ByteArray(0), 32) }
+        }
+
+        // Context size boundary: 4096 succeeds, 4097 fails
+        val maxContext = ByteArray(4096) { 0x55.toByte() }
+        val validKeyMaxContext = coreA.exportKeyMaterial(sidA, "LABEL", maxContext, 32)
+        assertEquals(32, validKeyMaxContext.size)
+
+        val exceedingContext = ByteArray(4097)
+        assertThrows<IllegalArgumentException> {
+            runBlocking { coreA.exportKeyMaterial(sidA, "LABEL", exceedingContext, 32) }
+        }
+
+        // Length <= 0
+        assertThrows<IllegalArgumentException> {
+            runBlocking { coreA.exportKeyMaterial(sidA, "LABEL", ByteArray(0), 0) }
+        }
+        assertThrows<IllegalArgumentException> {
+            runBlocking { coreA.exportKeyMaterial(sidA, "LABEL", ByteArray(0), -5) }
+        }
+
+        // Length boundary: 1 and 8160 succeed, 8161 fails
+        val minKey = coreA.exportKeyMaterial(sidA, "LABEL", ByteArray(0), 1)
+        assertEquals(1, minKey.size)
+
+        val maxKey = coreA.exportKeyMaterial(sidA, "LABEL", ByteArray(0), 8160)
+        assertEquals(8160, maxKey.size)
+
+        assertThrows<IllegalArgumentException> {
+            runBlocking { coreA.exportKeyMaterial(sidA, "LABEL", ByteArray(0), 8161) }
+        }
+    }
+
+    @Test
+    fun `exportKeyMaterial - concurrent export during close completes safely when snapshot taken before close`() = runBlocking {
+        val (identityA, identityB) = SecureSessionTestFixtures.createIdentityPair()
+        val baseCryptoA = FakeSessionCryptoProvider(0x11)
+        val latchedCryptoA = LatchedExporterCryptoProvider(baseCryptoA, "CONCURRENT_EXPORT_LABEL")
+        val cryptoB = FakeSessionCryptoProvider(0x22)
+        val coreA = SecureSessionCoreImpl(identityA, latchedCryptoA)
+        val coreB = SecureSessionCoreImpl(identityB, cryptoB)
+
+        val (sidA, _) = TwoNodeHarness(coreA, coreB)
+
+        // 1. Launch exportKeyMaterial asynchronously
+        val exportJob = async(Dispatchers.Default) {
+            runCatching {
+                coreA.exportKeyMaterial(sidA, "CONCURRENT_EXPORT_LABEL", ByteArray(0), 32)
+            }
+        }
+
+        // 2. Wait until export has acquired its snapshot and is inside hkdfExpand
+        check(latchedCryptoA.inHkdfLatch.await(5, TimeUnit.SECONDS)) {
+            "Timed out waiting for export to enter HKDF expand"
+        }
+
+        // 3. Initiate closeSession concurrently
+        val closeJob = async(Dispatchers.Default) {
+            coreA.closeSession(sidA, "concurrent test close")
+        }
+
+        // 4. Await close completion
+        closeJob.await()
+
+        // 5. Unblock exportKeyMaterial to complete its HKDF derivation
+        latchedCryptoA.allowHkdfToProceedLatch.countDown()
+
+        // 6. Export must succeed because it captured a valid snapshot before close
+        val exportResult = exportJob.await()
+        assertTrue(exportResult.isSuccess, "Export must succeed since snapshot was acquired prior to close")
+        assertEquals(32, exportResult.getOrThrow().size)
+
+        // 7. Subsequent export must be rejected because session is now CLOSED and purged from sessions map
+        assertThrows<SecureSessionError.SessionStateError.SecureSessionNotFound> {
+            runBlocking {
+                coreA.exportKeyMaterial(sidA, "CONCURRENT_EXPORT_LABEL", ByteArray(0), 32)
+            }
+        }
+    }
+}
+
+/**
+ * Test helper wrapping SessionCryptoProvider that latches during hkdfExpand for a specific label prefix.
+ */
+private class LatchedExporterCryptoProvider(
+    private val delegate: SessionCryptoProvider,
+    private val targetPrefix: String
+) : SessionCryptoProvider by delegate {
+    val inHkdfLatch = CountDownLatch(1)
+    val allowHkdfToProceedLatch = CountDownLatch(1)
+
+    override fun hkdfExpand(prk: ByteArray, info: ByteArray, length: Int): ByteArray {
+        val infoStr = info.decodeToString()
+        if (infoStr.startsWith(targetPrefix)) {
+            inHkdfLatch.countDown()
+            check(allowHkdfToProceedLatch.await(10, TimeUnit.SECONDS)) {
+                "Timed out waiting for allowHkdfToProceedLatch"
+            }
+        }
+        return delegate.hkdfExpand(prk, info, length)
+    }
 }
 
 /**

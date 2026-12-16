@@ -109,6 +109,9 @@ Once the session is `ESTABLISHED`, all subsequent frames are wrapped as `SecureR
    - `KEY_UPDATE` = 4
    - `CLOSE` = 5
    - `ERROR` = 6
+   - `IDENTITY_VERIFICATION` = 7 (used for out-of-band SAS ceremony confirmation/rejection, DEF-SEC-03)
+
+   *Security Invariant (DEF-SEC-03):* Decryptors MUST enforce contextual validation of `recordType` matching the expected subsystem record type prior to AEAD decryption and prior to incrementing the receive sequence counter. A mismatch rejects the record and raises `RecordTypeMismatch` without consuming cryptographic sequence.
 6. **Session ID**: Sized String (UInt16 length prefix + UTF-8 string UUID).
 7. **Ciphertext Length**: UInt32 (4 bytes). Size of `ciphertext` without the authentication tag.
 8. **Ciphertext**: Variable byte array.

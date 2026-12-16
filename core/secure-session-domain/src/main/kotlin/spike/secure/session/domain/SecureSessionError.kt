@@ -52,6 +52,7 @@ sealed class SecureSessionError(message: String, cause: Throwable? = null) : Exc
         class InvalidKeyEpoch(message: String) : SecureRecordError(message)
         class ReplayDetected(message: String) : SecureRecordError(message)
         class OutOfOrderRecord(message: String) : SecureRecordError(message)
+        class RecordTypeMismatch(message: String) : SecureRecordError(message)
         class SequenceOverflow(message: String) : SecureRecordError(message)
         class AeadAuthenticationFailure(message: String, cause: Throwable? = null) : SecureRecordError(message, cause)
         class DecryptionFailure(message: String) : SecureRecordError(message)

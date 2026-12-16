@@ -11,6 +11,7 @@ import spike.identity.domain.SignatureBytes
 import spike.identity.domain.SignatureAlgorithm
 import spike.secure.session.contracts.SecureSessionCore
 import spike.secure.session.contracts.SecureSessionEventListener
+import spike.secure.session.contracts.SecureSessionExporter
 import spike.secure.session.domain.*
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
@@ -851,7 +852,11 @@ class SecureSessionCoreImpl(
         return wireCodec.encodeSecureRecord(record)
     }
 
-    override suspend fun decrypt(sessionId: String, secureRecordBytes: ByteArray): ByteArray {
+    override suspend fun decrypt(
+        sessionId: String,
+        secureRecordBytes: ByteArray,
+        expectedRecordType: SecureRecordType
+    ): ByteArray {
         val session = sessions[sessionId]
             ?: throw SecureSessionError.SessionStateError.SecureSessionNotFound("Session $sessionId not found")
 
@@ -896,6 +901,18 @@ class SecureSessionCoreImpl(
             } else if (record.sequenceNumber > expectedSeqVal) {
                 rejectEventType = SecureSessionEventType.SEQUENCE_VIOLATION
                 errorToThrow = SecureSessionError.SecureRecordError.OutOfOrderRecord("Out-of-order sequence number ${record.sequenceNumber} (expected $expectedSeqVal)")
+            } else if (record.recordType != expectedRecordType) {
+                // DEF-SEC-03: contextual type validation happens BEFORE nonce/AAD construction, AEAD decryption
+                // and any state mutation. The receive sequence is NOT consumed for a record the caller cannot accept.
+                rejectEventType = SecureSessionEventType.SECURE_RECORD_REJECTED
+                rejectMetadata = mapOf(
+                    "error" to "Record type mismatch",
+                    "expectedRecordType" to expectedRecordType.name,
+                    "receivedRecordType" to record.recordType.name
+                )
+                errorToThrow = SecureSessionError.SecureRecordError.RecordTypeMismatch(
+                    "Record type mismatch: expected ${expectedRecordType.name}, got ${record.recordType.name}"
+                )
             } else {
                 val keyMaterial = session.keyMaterial
                     ?: throw SecureSessionError.SessionStateError.SecureSessionNotEstablished("No active key material")
@@ -1043,6 +1060,44 @@ class SecureSessionCoreImpl(
                     nextReceiveNonceBase?.fill(0)
                 }
             }
+        }
+    }
+
+    override suspend fun exportKeyMaterial(
+        sessionId: String,
+        label: String,
+        context: ByteArray,
+        length: Int
+    ): ByteArray {
+        require(label.isNotBlank()) { "Export label must not be blank" }
+        require(label.length <= SecureSessionExporter.MAX_LABEL_LENGTH) {
+            "Export label length must not exceed ${SecureSessionExporter.MAX_LABEL_LENGTH} characters"
+        }
+        require(context.size <= SecureSessionExporter.MAX_CONTEXT_LENGTH) {
+            "Export context size must not exceed ${SecureSessionExporter.MAX_CONTEXT_LENGTH} bytes"
+        }
+        require(length in 1..SecureSessionExporter.MAX_EXPORT_LENGTH) {
+            "Export length must be between 1 and ${SecureSessionExporter.MAX_EXPORT_LENGTH} bytes"
+        }
+
+        val session = sessions[sessionId]
+            ?: throw SecureSessionError.SessionStateError.SecureSessionNotFound("Session $sessionId not found")
+
+        val exporterSecretCopy: ByteArray
+        synchronized(session) {
+            if (session.state != SessionState.ESTABLISHED && session.state != SessionState.REKEYING) {
+                throw SecureSessionError.SessionStateError.SecureSessionNotEstablished("Session not established (state=${session.state})")
+            }
+            val km = session.keyMaterial
+                ?: throw SecureSessionError.SessionStateError.SecureSessionNotEstablished("No active key material")
+            exporterSecretCopy = km.exporterSecret.copyOf()
+        }
+
+        val info = label.encodeToByteArray() + context
+        try {
+            return cryptoProvider.hkdfExpand(exporterSecretCopy, info, length)
+        } finally {
+            exporterSecretCopy.fill(0)
         }
     }
 
