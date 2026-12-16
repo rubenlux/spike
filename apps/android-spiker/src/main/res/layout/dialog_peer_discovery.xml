@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@color/background"
+    android:padding="16dp">
+
+    <!-- Dialog Header -->
+    <TextView
+        android:id="@+id/tvDiscoveryTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Discovering Node A Peers"
+        android:textColor="@color/text_primary"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvDiscoverySubtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Filtering by Service UUID: 0000fee0"
+        android:textColor="@color/accent"
+        android:textSize="12sp"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="12dp" />
+
+    <!-- Status & Progress Row -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@color/surface"
+        android:padding="10dp"
+        android:layout_marginBottom="12dp">
+
+        <ProgressBar
+            android:id="@+id/pbDiscoveryProgress"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:indeterminate="true"
+            android:layout_marginEnd="10dp" />
+
+        <TextView
+            android:id="@+id/tvDiscoveryStatus"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Scanning for nearby Node A..."
+            android:textColor="@color/text_primary"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- Discovered Peers Container -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="180dp">
+
+        <ListView
+            android:id="@+id/lvDiscoveredPeers"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:divider="@color/surface_border"
+            android:dividerHeight="1dp" />
+
+        <TextView
+            android:id="@+id/tvEmptyPeers"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:text="No devices found yet.\nEnsure Node A is started on the other phone."
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <!-- Dialog Actions -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="end"
+        android:layout_marginTop="16dp">
+
+        <Button
+            android:id="@+id/btnRescan"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Rescan"
+            android:textColor="@color/text_primary"
+            android:backgroundTint="@color/surface_border"
+            android:textSize="12sp"
+            android:layout_marginEnd="8dp" />
+
+        <Button
+            android:id="@+id/btnManualMac"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Manual MAC (Debug)"
+            android:textColor="@color/accent"
+            android:backgroundTint="@color/surface_border"
+            android:textSize="12sp"
+            android:layout_marginEnd="8dp" />
+
+        <Button
+            android:id="@+id/btnCancelDiscovery"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Cancel"
+            android:textColor="@color/text_secondary"
+            android:backgroundTint="@color/surface"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+</LinearLayout>

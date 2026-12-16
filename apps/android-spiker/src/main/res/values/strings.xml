@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Spiker</string>
+    <string name="title_dashboard">Spiker Offline Hybrid Transport</string>
+    <string name="subtitle_dashboard">Zero-Internet Mesh (BLE + Wi-Fi Direct)</string>
+    <string name="btn_start_node_a">Start Node A (Advertiser / Group Owner)</string>
+    <string name="btn_start_node_b">Start Node B (Scanner / Group Client)</string>
+    <string name="btn_send_payload">Send Core Test Message</string>
+    <string name="btn_teardown">Disconnect &amp; Teardown</string>
+    <string name="status_idle">Status: Idle. Select role to begin.</string>
+    <string name="btn_confirm_sas">Confirmar SAS (Coincide)</string>
+    <string name="btn_reject_sas">Rechazar SAS</string>
+    <string name="sas_instructions">Compare este código SAS fuera de banda con el otro dispositivo antes de confirmar.</string>
+</resources>

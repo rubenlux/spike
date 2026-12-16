@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/background"
+    android:padding="16dp">
+
+    <!-- Header -->
+    <TextView
+        android:id="@+id/tvHeaderTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/title_dashboard"
+        android:textColor="@color/text_primary"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvHeaderSubtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/subtitle_dashboard"
+        android:textColor="@color/accent"
+        android:textSize="13sp"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="12dp" />
+
+    <!-- Diagnostic Cards Container -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@color/surface"
+        android:padding="12dp">
+
+        <!-- Permissions -->
+        <TextView
+            android:id="@+id/tvStatusPermissions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Permissions: Checking..."
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+
+        <!-- Bluetooth & BLE -->
+        <TextView
+            android:id="@+id/tvStatusBle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="BLE: Standby (MTU: 23)"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp"
+            android:layout_marginTop="4dp" />
+
+        <!-- Wi-Fi Direct -->
+        <TextView
+            android:id="@+id/tvStatusWifiDirect"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Wi-Fi Direct: Idle"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp"
+            android:layout_marginTop="4dp" />
+
+        <!-- Cryptographic Binding -->
+        <TextView
+            android:id="@+id/tvStatusBinding"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Cryptographic Binding: NONE"
+            android:textColor="@color/state_amber"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:layout_marginTop="4dp" />
+
+        <!-- Peer Trust State (SPEC-009 & SPEC-010) -->
+        <TextView
+            android:id="@+id/tvStatusTrust"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Peer Trust: UNKNOWN"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:layout_marginTop="4dp" />
+
+        <!-- Data Plane & Verification -->
+        <TextView
+            android:id="@+id/tvStatusDataPlane"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Data Plane: Inactive"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp"
+            android:layout_marginTop="4dp" />
+
+    </LinearLayout>
+
+    <!-- SAS Verification Ceremony Card (SPEC-010 Scenario C) -->
+    <LinearLayout
+        android:id="@+id/layoutSasVerification"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@color/surface"
+        android:padding="12dp"
+        android:layout_marginTop="8dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Ceremonia SAS — Verificación de Confianza"
+            android:textColor="@color/accent"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvSasNumericCode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="000 000"
+            android:textColor="@color/text_primary"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:fontFamily="monospace"
+            android:gravity="center"
+            android:layout_marginTop="6dp" />
+
+        <TextView
+            android:id="@+id/tvSasWords"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="WORD1 WORD2 WORD3"
+            android:textColor="@color/state_amber"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:layout_marginTop="2dp" />
+
+        <TextView
+            android:id="@+id/tvSasInstructions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/sas_instructions"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp"
+            android:gravity="center"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="8dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnConfirmSas"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/btn_confirm_sas"
+                android:backgroundTint="@color/state_green"
+                android:textColor="@color/text_primary"
+                android:textSize="11sp"
+                android:layout_marginEnd="4dp" />
+
+            <Button
+                android:id="@+id/btnRejectSas"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/btn_reject_sas"
+                android:backgroundTint="@color/state_red"
+                android:textColor="@color/text_primary"
+                android:textSize="11sp"
+                android:layout_marginStart="4dp" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- Role and Test Action Buttons -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginTop="12dp">
+
+        <Button
+            android:id="@+id/btnNodeA"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/btn_start_node_a"
+            android:backgroundTint="@color/accent"
+            android:textColor="@color/text_primary" />
+
+        <Button
+            android:id="@+id/btnNodeB"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/btn_start_node_b"
+            android:backgroundTint="@color/surface_border"
+            android:textColor="@color/text_primary"
+            android:layout_marginTop="4dp" />
+
+        <Button
+            android:id="@+id/btnSendTest"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/btn_send_payload"
+            android:backgroundTint="@color/state_green"
+            android:textColor="@color/text_primary"
+            android:enabled="false"
+            android:layout_marginTop="4dp" />
+
+        <Button
+            android:id="@+id/btnTeardown"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/btn_teardown"
+            android:backgroundTint="@color/state_red"
+            android:textColor="@color/text_primary"
+            android:enabled="false"
+            android:layout_marginTop="4dp" />
+
+    </LinearLayout>
+
+    <!-- Execution Log -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Log de Auditoría &amp; Eventos:"
+        android:textColor="@color/text_primary"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="4dp" />
+
+    <ScrollView
+        android:id="@+id/scrollLog"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/surface"
+        android:padding="8dp">
+
+        <TextView
+            android:id="@+id/tvLogOutput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Spiker Host Initialized.\nReady for offline peer discovery."
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp"
+            android:fontFamily="monospace" />
+
+    </ScrollView>
+
+</LinearLayout>
