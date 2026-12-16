@@ -1,3 +1,11 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
 rootProject.name = "spike"
 
 // Stage 0 — Legacy leaf (zero internal deps)
@@ -31,10 +39,12 @@ include(":storage:dtn-routing-storage-contracts")
 include(":core:discovery-domain")
 include(":core:secure-session-contracts")
 include(":core:encounter-domain")
+include(":core:hybrid-transport-domain")
 include(":storage:transfer-storage-contracts")
 
 // Stage 4 — Application modules depending on Stage 1-3
 include(":core:discovery-contracts")
+include(":core:hybrid-transport-contracts")
 include(":core:identity-application")
 include(":core:transfer-application")
 include(":core:secure-session-application")
@@ -42,6 +52,7 @@ include(":core:discovery-application")
 include(":core:security-application")
 include(":core:peer-directory-application")
 include(":core:service-discovery-application")
+include(":core:hybrid-transport-application")
 include(":core:dtn-routing-application")
 
 // Stage 5 — Testing modules + encounter-application, discovery-testing
@@ -63,3 +74,6 @@ include(":transports:wifi-direct")
 // Stage 7 — Cross-cutting
 include(":observability")
 include(":storage")
+
+// Stage 8 — Applications
+include(":apps:android-spiker")

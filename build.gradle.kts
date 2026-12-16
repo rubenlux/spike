@@ -1,25 +1,30 @@
 plugins {
     alias(libs.plugins.kotlin.jvm) apply false
+    alias(libs.plugins.kotlin.android) apply false
+    alias(libs.plugins.android.application) apply false
 }
 
 subprojects {
-    apply(plugin = "org.jetbrains.kotlin.jvm")
-
     repositories {
+        google()
         mavenCentral()
     }
 
-    configure<JavaPluginExtension> {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
+    if (project.path != ":apps:android-spiker") {
+        apply(plugin = "org.jetbrains.kotlin.jvm")
 
-    configure<org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension> {
-        jvmToolchain(17)
-    }
+        configure<JavaPluginExtension> {
+            sourceCompatibility = JavaVersion.VERSION_17
+            targetCompatibility = JavaVersion.VERSION_17
+        }
 
-    tasks.withType<Test> {
-        useJUnitPlatform()
+        configure<org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension> {
+            jvmToolchain(17)
+        }
+
+        tasks.withType<Test> {
+            useJUnitPlatform()
+        }
     }
 }
 

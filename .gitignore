@@ -31,3 +31,7 @@ Thumbs.db
 
 # Speckit temp
 .specify/integrations/
+
+# Local artifacts / logs
+spiker-specs-and-docs.zip
+spiker-ble-samsung.txt
